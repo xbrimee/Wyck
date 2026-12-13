@@ -1,0 +1,11 @@
+# Cache des cours et portefeuilles fictifs : propres à chaque machine
+data/
+paper/
+*.tmp
+
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/

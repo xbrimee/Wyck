@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wyck"
+version = "0.1.0"
+description = "Backtests et paper trading de stratégies simples sur les cryptomonnaies, sans dépendance."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Noah Temeharo" }]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+wyck = "wyck.cli:main"
+
+[tool.setuptools]
+packages = ["wyck"]
