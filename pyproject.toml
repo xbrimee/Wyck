@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wyck"
-version = "0.1.0"
-description = "Backtests et paper trading de stratégies simples sur les cryptomonnaies, sans dépendance."
+version = "0.2.0"
+description = "Bot de trading crypto en argent fictif, avec un labo anti-surapprentissage. Sans dépendance."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Noah Temeharo" }]

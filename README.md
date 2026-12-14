@@ -2,160 +2,165 @@
 
 [![Tests](https://github.com/xbrimee/Wyck/actions/workflows/tests.yml/badge.svg)](https://github.com/xbrimee/Wyck/actions/workflows/tests.yml)
 
-Un bot de trading pour tester des stratégies sur le Bitcoin, avec de l'argent fictif. Il les rejoue sur des années de cours réels (*backtest*), puis il les fait tourner sur les cours en direct (*paper trading*).
+Un bot de trading crypto en argent fictif, qui ne croit aucun backtest sur parole, pas même les siens.
 
-Il est écrit en Python, avec la bibliothèque standard seulement : aucune dépendance à installer, et tout le calcul est lisible dans le code.
+Chaque jour, il choisit quelles cryptos détenir parmi quinze, et dans quelles proportions. Il t'envoie ensuite un résumé en français sur ton téléphone et met à jour un tableau de bord. Avant de lui faire confiance, un labo vérifie que ses résultats passés ne viennent pas du hasard ou d'un réglage trop bien choisi.
 
-## Pourquoi
+Il est écrit en Python, avec la bibliothèque standard seulement : rien à installer, et chaque calcul est lisible dans le code.
 
-On trouve partout des bots « qui gagnent à tous les coups ». Ce projet vérifie ce qu'il en est vraiment, avec un capital de 50 € et en appliquant trois règles :
-- **Ne jamais regarder le futur.** La décision est prise à la clôture d'une journée et exécutée à l'ouverture de la suivante. Un test vérifie qu'aucune stratégie ne lit les cours de demain.
-- **Payer ce qu'on paierait en vrai** : 0,1 % de frais par ordre, comme sur Binance, plus un petit glissement de prix.
-- **Juger une stratégie sur des données qu'elle n'a jamais vues** (voir [Le piège de l'optimisation](#le-piège-de-loptimisation)).
+## Ce que fait le bot
+
+Chaque jour, à la clôture (00:00 UTC), il applique les méthodes les mieux étayées par la recherche sur les cryptos :
+
+1. **Suivre la tendance** sur quatre horizons (20, 60, 120 et 240 jours). Une crypto qui monte sur la plupart d'entre eux devient candidate.
+2. **Garder les plus fortes**. Il retient les 5 meilleures tendances, corrigées du risque.
+3. **Doser selon le risque**. Une crypto deux fois plus agitée reçoit deux fois moins de poids, et l'ensemble vise une volatilité fixe (40 % par an en mode « équilibré »). Aucune crypto ne dépasse 35 % du portefeuille.
+4. **Rester en cash** quand rien ne monte. C'est ce qui limite les grosses chutes.
+5. **Se réentraîner tous les 6 mois**, en choisissant ses réglages sur le passé seul, exactement comme dans le labo.
+
+Les cryptos suivies sont BTC, ETH, BNB, XRP, ADA, LTC, LINK, DOGE, TRX, BCH, XLM, ETC, SOL, AVAX et DOT, contre USDT sur Binance. Chacune n'entre dans les calculs qu'à partir de sa date de cotation.
 
 ## Résultats
 
-Voici 50 € investis sur BTC/EUR du 3 janvier 2020 au 12 décembre 2026, frais compris, en bougies journalières :
+Voici ce qu'aurait donné le bot de septembre 2019 à décembre 2026, en ne choisissant ses réglages qu'avec les données disponibles à chaque date (*walk-forward*). Les frais (0,1 %) et le glissement de prix (0,05 %) sont comptés à chaque ordre. Départ 1 000 USDT, échelle logarithmique :
 
-![Valeur du portefeuille selon la stratégie](docs/compare.svg)
+![Valeur du portefeuille hors échantillon](docs/lab.svg)
 
-| Stratégie | Valeur finale | Par an | Pire baisse | Sharpe | Trades |
-|---|---:|---:|---:|---:|---:|
-| Cassure de canal (`breakout`) | 321 € | +30,7 % | −54,0 % | 0,90 | 36 |
-| Croisement de moyennes (`sma`) | 311 € | +30,1 % | −45,7 % | 0,86 | 16 |
-| Retour à la moyenne (`rsi`) | 39 € | −3,5 % | −56,7 % | 0,14 | 10 |
-| **Acheter et attendre (`hold`)** | **336 €** | **+31,6 %** | **−73,6 %** | 0,77 | 0 |
+| | Valeur finale | Par an | Pire baisse | Sharpe |
+|---|---:|---:|---:|---:|
+| **Wyck** (risque équilibré) | **14 477 $** | **+44,4 %** | **−54,1 %** | **1,11** |
+| Bitcoin acheté et gardé | 4 578 $ | +23,3 % | −76,6 % | 0,65 |
+| Les 15 cryptos à parts égales | 15 244 $ | +45,5 % | −77,9 % | 0,88 |
 
 **Ce qu'on en retient :**
-- **Aucune stratégie ne gagne plus que d'acheter et attendre.**
-- **Les stratégies de tendance (`sma` et `breakout`) réduisent fortement les pires baisses**, de −74 % à −46 % pour `sma`, pour un rendement presque égal. C'est leur vrai intérêt : un meilleur Sharpe, donc moins de risque pour le même gain.
-- **Acheter quand « ça a trop baissé » (`rsi`) perd de l'argent** sur le Bitcoin.
+- **Le bot gagne autant qu'un panier de cryptos, avec des chutes bien moins profondes** : −54 % au pire, contre −78 %. Le ratio de Sharpe (le gain par unité de risque) passe de 0,65 pour le Bitcoin à 1,11.
+- **Il ne fait pas de miracle.** Une baisse de plus de moitié a bien eu lieu, et elle peut se reproduire.
+- **Les frais comptent.** Le bot échange environ 41 fois son capital par an. Avec des frais trois fois plus élevés, le Sharpe tombe à 0,78.
 
-Pour refaire ce tableau : `python -m wyck compare`. Les chiffres changent avec chaque nouvelle journée de cours.
+Trois niveaux de risque sont proposés. Ils jouent sur la volatilité visée, jamais sur les signaux :
 
-## Le piège de l'optimisation
+| Risque | Volatilité visée | Par an | Pire baisse | Sharpe |
+|---|---:|---:|---:|---:|
+| `prudent` | 25 % | +31,6 % | −41,6 % | 1,15 |
+| `equilibre` | 40 % | +44,4 % | −54,1 % | 1,11 |
+| `offensif` | 60 % | +54,1 % | −67,1 % | 1,07 |
 
-Pour la stratégie `sma`, on teste 19 réglages sur la période 2020 à 2024, puis on juge le meilleur sur 2024 à 2026, des données qu'il n'a jamais vues :
+## Le labo : comment on sait qu'on ne se ment pas
+
+En testant assez de réglages, on finit toujours par en trouver un qui aurait gagné sur le passé. C'est ainsi que naissent les bots « miracle ». Le labo (`python -m wyck lab`) soumet le bot à quatre épreuves tirées de la recherche :
 
 ```
-$ python -m wyck optimize --strategy sma
-19 réglages testés sur l'entraînement (2020-01-03 → 2024-11-12).
-Meilleur : sma(fast=5, slow=50)
-
-                            rendement   par an  pire baisse  Sharpe
-Entraînement (déjà vu)       +1404.0%   +74.7%       -49.3%    1.51
-Test (jamais vu)                +6.3%    +3.0%       -29.3%    0.24
-Achat simple, même test        -46.2%   -25.8%       -62.4%   -0.44
+Est-ce du hasard ?
+  Sharpe dégonflé       0.99   (proba de battre le meilleur des 12 essais au hasard, seuil Sharpe 0.20)
+  Surapprentissage PBO  0.01   (0 = aucun, 0.5 = pile ou face)
+  Sharpe, 90 % des cas  0.31 à 1.88
+  Par an, 90 % des cas  +4% à +98%
+  Pire baisse probable  -56% (jusqu'à -79%)
+  Bat hold-btc          94% des histoires rejouées
+  Bat equal-weight      87% des histoires rejouées
 ```
 
-**Sur le passé qui a servi à le choisir, le réglage gagne +1 404 %. Sur la suite, il gagne +6 %.**
+- **Le walk-forward.** Tous les 6 mois, le bot choisit ses réglages parmi 12 combinaisons, en ne regardant que le passé. Il les applique ensuite sur les 6 mois suivants. Toutes les performances ci-dessus viennent de ces périodes jamais vues.
+- **Le Sharpe dégonflé** (Bailey et López de Prado, 2014). Il calcule le meilleur Sharpe qu'on obtiendrait par pur hasard en essayant 12 réglages, puis la probabilité que le vrai Sharpe du bot dépasse ce seuil. Ici, 99 %.
+- **La probabilité de surapprentissage, ou PBO** (Bailey, Borwein, López de Prado et Zhu, 2017). L'historique est coupé en 16 morceaux. On essaie ensuite les 12 870 façons d'en garder la moitié pour choisir et l'autre moitié pour juger, et on compte combien de fois le meilleur réglage finit dans la moitié basse. Ici, 1 % des cas.
+- **Le bootstrap par blocs** (Politis et Romano, 1994). L'histoire est rejouée 1 000 fois dans un ordre différent, en gardant les séries de jours consécutifs. On obtient une fourchette plutôt qu'un chiffre unique. Le bot bat le Bitcoin dans 94 % de ces histoires.
 
-C'est exactement ainsi qu'on fabrique un bot « miracle » : on garde le meilleur réglage du passé et on montre seulement ce chiffre-là. La séparation entre entraînement et test est la seule façon honnête de juger une stratégie.
+### Ce que le labo a fait écarter
 
-Sur cette période de test, la stratégie a quand même protégé le capital : +6 %, alors que le Bitcoin a perdu 46 %.
+- **Décider une fois par semaine plutôt que chaque jour.** Trois fois moins d'ordres et un Sharpe semblable, mais pour 1 000 $ au départ, le même bot finissait entre 22 433 $ et 43 382 $ selon le jour de la semaine choisi. Un résultat qui dépend autant du hasard ne prouve rien : le bot décide chaque jour, et le même calcul donne toujours le même résultat.
+- **Faire la moyenne des 12 réglages** au lieu d'en choisir un. Le Sharpe était moins bon à tous les niveaux de risque (0,83 à 0,96, contre 1,07 à 1,15).
+- **Un bug trouvé grâce aux références.** Le bot ignorait les petits écarts de poids pour économiser des frais, mais ce filtre bloquait aussi les *entrées* sous le seuil. Le panier de référence restait alors en cash. Le résultat incohérent du labo l'a révélé, et un test le surveille désormais.
 
-## Installation
+## Le résumé du jour
+
+```
+$ python -m wyck bot run
+Dimanche 13 décembre 2026 · argent fictif
+
+Portefeuille : 50,00 $, soit +0,0 % depuis le départ (50,00 $). Le BTC seul : +0,0 %.
+Aucun ordre : le bot reste en cash tant qu'aucune crypto n'est en hausse.
+
+Positions :
+  cash  100 %  en attente, à l'abri des baisses
+
+Marché baissier : aucune des 15 cryptos n'est en tendance haussière.
+Risque : volatilité estimée 0 % par an, recul depuis le sommet +0,0 %.
+Réglages : trend(20/60/120/240, vol=40%, max=35%, top=5) · prochain réentraînement le dimanche 13 juin 2027.
+```
+
+Le même texte arrive en notification sur le téléphone, et le tableau de bord HTML montre la courbe face au Bitcoin, les positions, les ordres et la tendance de chaque crypto.
+
+Le bot a aussi été rejoué jour par jour sur les 300 derniers jours, sans jamais voir le lendemain, avec 50 $ et le minimum de 5 USDT par ordre de Binance. Il finit à −25,6 %, contre −29,5 % pour le Bitcoin seul. C'était une mauvaise période pour les cryptos, et le bot n'a fait que la traverser un peu mieux.
+
+## Le faire tourner chaque jour, gratuitement
+
+Le workflow [`bot.yml`](.github/workflows/bot.yml) lance le bot sur GitHub Actions tous les jours à 00:17 UTC. L'état et le tableau de bord sont enregistrés sur une branche `bot` à part : `main` n'est jamais modifiée.
+
+1. **Les notifications.** Installe l'application [ntfy](https://ntfy.sh) et abonne-toi à un sujet au nom long et imprévisible : il fait office de mot de passe. Dans le dépôt, va dans *Settings → Secrets and variables → Actions* et ajoute le secret `WYCK_NTFY_TOPIC` avec ce nom. Pour Discord, ajoute plutôt `WYCK_DISCORD_WEBHOOK`.
+2. **Le tableau de bord.** Dans *Settings → Pages*, choisis la branche `bot`, dossier racine. La notification ouvre cette page.
+3. **Le premier lancement.** Dans *Actions → bot → Run workflow*. Le bot démarre avec 50 USDT fictifs.
+
+Binance refuse les serveurs situés aux États-Unis, ce qui inclut GitHub Actions. Le bot passe alors automatiquement par `data-api.binance.vision`, le miroir officiel de ses données publiques. Autre point : GitHub suspend les tâches planifiées d'un dépôt resté 60 jours sans activité. Il suffit alors de les réactiver dans l'onglet *Actions*.
+
+## En local
 
 Il faut Python 3.10 ou plus récent, sans aucune autre dépendance.
 
 ```bash
 git clone https://github.com/xbrimee/Wyck.git
-cd wyck
-python -m wyck --help
+cd Wyck
+python -m wyck lab --svg docs/lab.svg          # le jugement complet (environ 40 s)
+python -m wyck lab --risk prudent
+
+python -m wyck bot init --cash 50 --risk equilibre
+python -m wyck bot run --html bot/index.html   # une fois par jour, après 00:00 UTC
+python -m wyck bot status
 ```
 
-Les cours viennent de l'API publique de Binance, sans compte ni clé. Ils sont gardés en cache dans `data/`.
+Relancer `bot run` le même jour ne fait rien. Pour les notifications en local, définis `WYCK_NTFY_TOPIC` puis ajoute `--notify`. Les cours sont gardés en cache dans `data/` (première fois : environ une minute).
 
-## Utilisation
+## Premiers essais : une seule crypto
 
-### Tester une stratégie sur le passé
+Les commandes de la première version restent disponibles. Elles testent une stratégie simple sur une seule paire : `backtest`, `compare`, `optimize` et `paper`.
 
 ```bash
-python -m wyck backtest --strategy sma --param fast=20 --param slow=100
-python -m wyck backtest --strategy breakout --symbol ETHEUR --start 2022-01-01 --svg eth.svg
-python -m wyck compare --interval 4h --cash 1000
+python -m wyck compare --symbol BTCEUR --svg docs/compare.svg
+python -m wyck optimize --strategy sma
 ```
 
-| Option | Rôle | Par défaut |
-|---|---|---|
-| `--symbol` | paire Binance (`BTCEUR`, `ETHEUR`, `BTCUSDT`…) | `BTCEUR` |
-| `--interval` | durée d'une bougie : `1h`, `4h`, `1d` | `1d` |
-| `--start` | début des données | `2020-01-01` |
-| `--cash` | capital de départ | `50` |
-| `--fee`, `--slippage` | frais par ordre et glissement de prix | `0.001`, `0.0005` |
+Elles ont donné la leçon qui a mené au labo. Le meilleur des 19 réglages d'une moyenne mobile gagnait +1 404 % sur la période qui avait servi à le choisir, mais seulement +6 % sur la suite. Montrer le premier chiffre et taire le second : c'est la recette des bots « miracle ».
 
-### Faire tourner un portefeuille fictif en direct
-
-```bash
-python -m wyck paper init --strategy sma --param fast=20 --param slow=100 --cash 50
-python -m wyck paper step      # une fois par jour : lit la dernière bougie et décide
-python -m wyck paper status
-```
-
-Premier passage, le 13 décembre 2026 :
-
-```
-$ python -m wyck paper step
-2026-12-12 00:00 UTC · BTCEUR clôture à 44 178.80
-Signal : 0% investi · position déjà conforme
-Valeur du portefeuille : 50.00
-```
-
-La moyenne courte est sous la longue (le Bitcoin baisse) : la stratégie reste en euros et attend.
-
-Pour un passage automatique chaque jour, programmez `paper step` avec le Planificateur de tâches de Windows ou avec `cron`. Le portefeuille est enregistré dans `paper/etat.json`.
-
-## Les stratégies
-
-| Nom | Idée | Réglages |
-|---|---|---|
-| `hold` | Acheter au début et attendre : la référence à battre. | |
-| `sma` | Investi quand la moyenne des `fast` derniers jours est au-dessus de celle des `slow` derniers jours (suivi de tendance). | `fast=20`, `slow=100` |
-| `breakout` | Achète quand le cours dépasse son plus haut des `entry` derniers jours, revend sous son plus bas des `exit` derniers jours (canal de Donchian). | `entry=20`, `exit=10` |
-| `rsi` | Achète quand le RSI passe sous `low` (« survendu »), revend au-dessus de `high`. | `period=14`, `low=30`, `high=70` |
-
-Ajouter une stratégie revient à écrire une classe avec deux méthodes :
-
-```python
-class MaStrategie(Strategy):
-    name = "ma-strategie"
-    defaults = {"jours": 50}
-
-    def prepare(self, candles):          # indicateurs calculés une fois, sans regarder le futur
-        self.closes = [c.close for c in candles]
-        self.moyenne = ind.sma(self.closes, int(self.params["jours"]))
-
-    def target(self, i):                 # part du capital à investir après la clôture du jour i
-        if self.moyenne[i] is None:
-            return None                  # pas encore assez d'historique : on ne change rien
-        return 1.0 if self.closes[i] > self.moyenne[i] else 0.0
-```
+![Stratégies simples sur BTC/EUR](docs/compare.svg)
 
 ## Comment c'est construit
 
 ```
 wyck/
-├── data.py         cours Binance (pagination, bougies clôturées uniquement, cache CSV)
-├── indicators.py   SMA, EMA, RSI de Wilder, plus haut et plus bas glissants en O(n)
-├── strategies.py   les stratégies, avec une seule question : quelle part investir ?
-├── backtest.py     le moteur, bougie par bougie, et le portefeuille simulé (frais, glissement, trades)
-├── metrics.py      rendement, rendement annualisé, pire baisse, Sharpe, taux de réussite
-├── optimize.py     recherche de réglages avec une période de test séparée
-├── paper.py        paper trading sur les cours en direct, état en JSON
-├── report.py       graphique SVG écrit à la main
-└── cli.py          la ligne de commande
+├── data.py         cours Binance : pagination, bougies clôturées seulement, cache CSV, miroir
+├── universe.py     les 15 cryptos alignées sur un même calendrier
+├── models.py       le modèle de tendance : signaux, volatilités, covariances glissantes
+├── engine.py       le portefeuille multi-cryptos : ordres, frais, minimum Binance, simulation
+├── validation.py   walk-forward, Sharpe dégonflé, PBO, bootstrap
+├── lab.py          le rapport du labo et son graphique
+├── bot.py          le bot quotidien et son fichier d'état
+├── brief.py        le résumé en français
+├── notify.py       les notifications ntfy et Discord
+├── dashboard.py    le tableau de bord HTML
+├── report.py       les graphiques SVG, écrits à la main
+├── cli.py          la ligne de commande
+└── (v1) indicators.py, strategies.py, backtest.py, metrics.py, optimize.py, paper.py
 ```
 
-Le backtest et le paper trading utilisent **le même portefeuille simulé** (`Portfolio`) : un ordre coûte exactement pareil dans les deux.
+Le bot en direct appelle **exactement le même modèle et le même portefeuille** que le labo. Un test vérifie que sa décision est identique à celle du backtest sur les mêmes données.
 
 ## Tests
 
-45 tests, avec `unittest` de la bibliothèque standard :
-- **Pas de regard vers le futur** : on change les cours après le jour *i*, et on vérifie que les décisions jusqu'au jour *i* restent identiques, pour toutes les stratégies.
-- **Exécution au bon prix**, à l'ouverture suivante, avec le calcul exact des frais et du glissement.
-- **Indicateurs comparés à des valeurs calculées à la main**, et les fenêtres glissantes comparées à un calcul naïf.
-- **Pagination de l'API** et bougie en cours ignorée, avec une fausse API Binance.
-- **Cycle complet de paper trading.**
+92 tests, avec `unittest` de la bibliothèque standard, en 3 secondes. Ils vérifient notamment que :
+- **le futur n'est jamais lu.** On bouleverse les cours après le jour *t*, et les décisions jusqu'à *t* restent identiques, pour le modèle comme pour le choix des réglages du walk-forward ;
+- **le portefeuille calcule juste** : frais, glissement, minimum de 5 USDT, ventes avant achats, entrées qui passent malgré la bande ;
+- **les statistiques se comportent comme prévu.** Un vrai avantage donne une PBO proche de 0, du pur hasard une PBO élevée, et le Sharpe probabiliste vaut 0,5 quand le seuil est égal au Sharpe ;
+- **le bot ne repasse pas deux fois le même jour**, ne se réentraîne qu'au bout de 6 mois et garde un état JSON valide ;
+- **le réseau est simulé de bout en bout**, avec une fausse API Binance, un faux ntfy et un faux Discord.
 
 ```bash
 python -m unittest discover -s tests -v
@@ -163,9 +168,24 @@ python -m unittest discover -s tests -v
 
 Ils tournent sur GitHub Actions à chaque push, sous Python 3.10, 3.12 et 3.13.
 
+## Sources
+
+- Moskowitz, Ooi et Pedersen (2012), *Time series momentum*, Journal of Financial Economics.
+- Liu, Tsyvinski et Wu (2022), *Common risk factors in cryptocurrency*, Journal of Finance.
+- Moreira et Muir (2017), *Volatility-managed portfolios*, Journal of Finance.
+- Bailey et López de Prado (2014), *The deflated Sharpe ratio*, Journal of Portfolio Management.
+- Bailey, Borwein, López de Prado et Zhu (2017), *The probability of backtest overfitting*, Journal of Computational Finance.
+- Politis et Romano (1994), *The stationary bootstrap*, Journal of the American Statistical Association.
+
+## Limites
+
+- **Le biais du survivant.** Les 15 cryptos sont celles qui comptent encore aujourd'hui. Une crypto qui s'est effondrée entre-temps n'y figure pas, ce qui embellit le passé, surtout pour le panier de référence.
+- **Le passé ne se répète pas.** Le labo montre que l'avantage n'est probablement pas dû au hasard *sur cette période*. Il ne promet rien pour la suite.
+- **Les petits montants.** Avec 50 $, le minimum de 5 USDT par ordre empêche certains ajustements. Le bot le simule, mais ses résultats s'écartent un peu de ceux du labo, calculés sur 1 000 $.
+
 ## Avertissement
 
-Ce projet sert à apprendre et à tester des idées. Ce n'est pas un conseil en investissement. Les performances passées ne disent rien des performances futures, et la section sur l'optimisation montre à quel point elles peuvent tromper.
+Ce projet sert à apprendre et à tester des idées en argent fictif. Ce n'est pas un conseil en investissement.
 
 ## Licence
 
