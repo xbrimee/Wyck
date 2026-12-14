@@ -8,6 +8,7 @@ from __future__ import annotations
 import csv
 import json
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
@@ -16,7 +17,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 KLINES_URL = "https://api.binance.com/api/v3/klines"
-USER_AGENT = "wyck/0.1 (+https://github.com/xbrimee/Wyck)"
+MIRROR_URL = "https://data-api.binance.vision/api/v3/klines"  # données publiques, sans restriction de pays
+USER_AGENT = "wyck/0.2 (+https://github.com/xbrimee/Wyck)"
 INTERVAL_MS = {
     "1h": 3_600_000,
     "4h": 14_400_000,
@@ -41,6 +43,17 @@ class Candle:
 
 
 def http_get_json(url: str) -> Any:
+    """GET JSON. Si Binance refuse le pays (451, 403 : serveurs aux États-Unis, dont GitHub
+    Actions), on passe par son miroir officiel des données publiques."""
+    try:
+        return _get(url)
+    except urllib.error.HTTPError as error:
+        if error.code in (403, 451) and url.startswith(KLINES_URL):
+            return _get(MIRROR_URL + url[len(KLINES_URL):])
+        raise
+
+
+def _get(url: str) -> Any:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=30) as response:
         return json.load(response)
@@ -116,6 +129,12 @@ def load_csv(path: Path) -> list[Candle]:
         ]
 
 
+def _listed_since(symbol: str, interval: str, first_ms: int, get: GetJson) -> bool:
+    """Vrai si aucune bougie n'existe avant first_ms : le cache commence à la cotation."""
+    params = {"symbol": symbol, "interval": interval, "endTime": first_ms - 1, "limit": 1}
+    return not get(f"{KLINES_URL}?{urllib.parse.urlencode(params)}")
+
+
 def load_history(
     symbol: str,
     interval: str,
@@ -129,7 +148,7 @@ def load_history(
     cached = load_csv(path)
     start_ms = to_ms(start)
 
-    if cached and cached[0].time <= start_ms:
+    if cached and (cached[0].time <= start_ms or _listed_since(symbol, interval, cached[0].time, get)):
         fresh = fetch_candles(symbol, interval, cached[-1].time + INTERVAL_MS[interval], get=get, now_ms=now_ms)
         merged = {c.time: c for c in cached + fresh}
     else:

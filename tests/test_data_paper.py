@@ -1,31 +1,11 @@
 import tempfile
 import unittest
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
 from wyck import data, paper
 from wyck.data import fetch_candles, load_history
 
-from helpers import DAY, candles_from, kline_rows
-
-
-class FakeBinance:
-    """Remplace l'API : sert des bougies fabriquées, par pages de 1000 comme la vraie."""
-
-    def __init__(self, candles):
-        self.candles = candles
-        self.calls = []
-
-    def __call__(self, url):
-        query = {k: v[0] for k, v in parse_qs(urlparse(url).query).items()}
-        self.calls.append(query)
-        limit = int(query["limit"])
-        if "startTime" in query:
-            start = int(query["startTime"])
-            selected = [c for c in self.candles if c.time >= start][:limit]
-        else:
-            selected = self.candles[-limit:]
-        return kline_rows(selected)
+from helpers import DAY, FakeBinance, candles_from
 
 
 class DonneesTest(unittest.TestCase):
@@ -55,6 +35,37 @@ class DonneesTest(unittest.TestCase):
             got = load_history("BTCEUR", "1d", "2024-01-01", Path(tmp), get=second, now_ms=10 ** 15)
             self.assertEqual(len(got), 40)
             self.assertEqual(int(second.calls[0]["startTime"]), candles[30].time)
+
+    def test_cache_d_une_crypto_cotee_apres_le_debut(self):
+        # Cotée le 2024-03-01 alors qu'on demande depuis 2024-01-01 : pas de retéléchargement complet.
+        candles = candles_from([float(i) for i in range(1, 41)], start=data.to_ms("2024-03-01"))
+        with tempfile.TemporaryDirectory() as tmp:
+            load_history("SOLUSDT", "1d", "2024-01-01", Path(tmp), get=FakeBinance(candles[:30]), now_ms=10 ** 15)
+            second = FakeBinance(candles)
+            got = load_history("SOLUSDT", "1d", "2024-01-01", Path(tmp), get=second, now_ms=10 ** 15)
+            self.assertEqual(len(got), 40)
+            self.assertIn("endTime", second.calls[0])  # vérifie qu'il n'existe rien avant
+            self.assertEqual(int(second.calls[1]["startTime"]), candles[30].time)
+
+
+class MiroirTest(unittest.TestCase):
+    def test_pays_refuse_passe_par_le_miroir(self):
+        import urllib.error
+        seen = []
+
+        def fake(url):
+            seen.append(url)
+            if url.startswith(data.KLINES_URL):
+                raise urllib.error.HTTPError(url, 451, "restricted location", {}, None)
+            return [1]
+
+        original = data._get
+        data._get = fake
+        try:
+            self.assertEqual(data.http_get_json(data.KLINES_URL + "?symbol=BTCUSDT"), [1])
+        finally:
+            data._get = original
+        self.assertEqual(seen[1], data.MIRROR_URL + "?symbol=BTCUSDT")
 
 
 class PaperTradingTest(unittest.TestCase):
