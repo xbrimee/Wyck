@@ -1,6 +1,7 @@
 # Cache des cours et portefeuilles fictifs : propres à chaque machine
 data/
 paper/
+bot/
 *.tmp
 
 __pycache__/

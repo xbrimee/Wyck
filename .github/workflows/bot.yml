@@ -1,0 +1,52 @@
+# Le bot en argent fictif, chaque jour après la clôture (00:00 UTC, soit 14:00 à Tahiti).
+# L'état et le tableau de bord vivent sur la branche « bot », jamais sur main.
+name: bot
+
+on:
+  schedule:
+    - cron: "17 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Récupérer l'état du bot
+        run: |
+          if git ls-remote --exit-code --heads origin bot > /dev/null; then
+            git fetch --depth=1 origin bot:refs/remotes/origin/bot
+            git worktree add -B bot etat origin/bot
+          else
+            git worktree add --orphan -b bot etat
+          fi
+
+      - name: Lancer le bot
+        env:
+          WYCK_NTFY_TOPIC: ${{ secrets.WYCK_NTFY_TOPIC }}
+          WYCK_DISCORD_WEBHOOK: ${{ secrets.WYCK_DISCORD_WEBHOOK }}
+          LINK: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          [ -f etat/etat.json ] || python -m wyck bot init --state etat/etat.json --cash 50
+          python -m wyck bot run --state etat/etat.json --html etat/index.html --notify --link "$LINK"
+
+      - name: Enregistrer
+        working-directory: etat
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add etat.json index.html
+          git diff --cached --quiet || git commit -m "bot : $(date -u +%F)"
+          git push origin bot
