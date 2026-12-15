@@ -1,0 +1,201 @@
+{
+ "version": 2,
+ "created": "2026-12-15",
+ "symbols": [
+  "BTC",
+  "ETH",
+  "BNB",
+  "XRP",
+  "ADA",
+  "LTC",
+  "LINK",
+  "DOGE",
+  "TRX",
+  "BCH",
+  "XLM",
+  "ETC",
+  "SOL",
+  "AVAX",
+  "DOT"
+ ],
+ "quote": "USDT",
+ "risk": "equilibre",
+ "initial": 50.0,
+ "params": {
+  "lookbacks": [
+   20,
+   60,
+   120,
+   240
+  ],
+  "top_k": 5,
+  "fast_vol": 20,
+  "target_vol": 0.4
+ },
+ "refit_time": 1797206400000,
+ "last_time": 1797206400000,
+ "book": {
+  "cash": 50.0,
+  "holdings": {},
+  "fee": 0.001,
+  "slippage": 0.0005,
+  "band": 0.05,
+  "min_order": 5.0,
+  "fees_paid": 0.0
+ },
+ "btc_start": 45740.22,
+ "history": [
+  [
+   1797206400000,
+   50.0,
+   45740.22
+  ]
+ ],
+ "orders": [],
+ "snapshot": {
+  "time": 1797206400000,
+  "prices": {
+   "BTC": 45740.22,
+   "ETH": 1384.6,
+   "BNB": 435.18,
+   "XRP": 0.746,
+   "ADA": 0.1177,
+   "LTC": 39.63,
+   "LINK": 6.891,
+   "DOGE": 0.0458,
+   "TRX": 0.2785,
+   "BCH": 181.6,
+   "XLM": 0.1189,
+   "ETC": 4.58,
+   "SOL": 55.88,
+   "AVAX": 5.565,
+   "DOT": 0.542
+  },
+  "target": {},
+  "weights": {},
+  "assets": {
+   "BTC": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.9597839782239368,
+    "score": -1.4620930573070017
+   },
+   "ETH": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.7924928910648491,
+    "score": -1.3131831174917519
+   },
+   "BNB": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.9066960085944055,
+    "score": -1.260739072729072
+   },
+   "XRP": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.7845598033014602,
+    "score": -1.4089453236371665
+   },
+   "ADA": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.7369308801568956,
+    "score": -1.548346800536007
+   },
+   "LTC": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.9613237778206389,
+    "score": -0.6167312859173822
+   },
+   "LINK": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.7099746947510761,
+    "score": -1.2628134938829414
+   },
+   "DOGE": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.9519459928644383,
+    "score": -1.3461486687657989
+   },
+   "TRX": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.4134483793255436,
+    "score": -0.8407262300265218
+   },
+   "BCH": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 1.1019252394356802,
+    "score": -0.8557331403949614
+   },
+   "XLM": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.9094215608219575,
+    "score": -0.7796539407967643
+   },
+   "ETC": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.9608007539747059,
+    "score": -1.2367433494409326
+   },
+   "SOL": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.9036646437992354,
+    "score": -1.2909345760317397
+   },
+   "AVAX": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.7039346466134944,
+    "score": -1.0766455978783263
+   },
+   "DOT": {
+    "ready": true,
+    "signal": 0.0,
+    "up": 0,
+    "horizons": 4,
+    "vol": 0.9846922415874495,
+    "score": -1.3427177169209283
+   }
+  },
+  "portfolio_vol": 0.0,
+  "label": "trend(20/60/120/240, vol=40%, max=35%, top=5)"
+ }
+}
